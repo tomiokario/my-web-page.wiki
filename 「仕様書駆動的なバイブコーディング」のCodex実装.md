@@ -218,7 +218,7 @@ intent review では、次の loop を回す。
 3. intent reviewer が趣旨適合を確認する
 4. 親オーケストレータが人間に報告する
 5. 人間が OK / NG を判断する
-6. NG なら実装AIに戻して修正する
+6. NG なら実装AIに戻して修正（& 再度のfresh review）を行う
 7. 修正後に再び intent review を行う
 8. 人間が OK と判断するまで繰り返す
 
@@ -288,8 +288,8 @@ intent review と最終判断では、人間が再び loop に入る。
 この分け方にすると、
 
 - 仕様書作りは Human-in-the-loop
-- 実装は Human-out-of-the-loop
-- review は Human-on-the-loop
+- 実装（+ fresh review）は Human-out-of-the-loop
+- レビュー（= intent review） は Human-on-the-loop
 
 という見通しを保ったまま、review の中身だけを
 
