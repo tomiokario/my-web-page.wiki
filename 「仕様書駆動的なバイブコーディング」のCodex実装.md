@@ -1,32 +1,24 @@
-本記事では「[仕様書駆動的なバイブコーディング - TOMIOKARIO](https://scrapbox.io/tomiokario/%E4%BB%95%E6%A7%98%E6%9B%B8%E9%A7%86%E5%8B%95%E7%9A%84%E3%81%AA%E3%83%90%E3%82%A4%E3%83%96%E3%82%B3%E3%83%BC%E3%83%87%E3%82%A3%E3%83%B3%E3%82%B0)」をCodexのマルチエージェントの仕組みで実装する方法を記述する．
+本記事では「[仕様書駆動的なバイブコーディング - TOMIOKARIO](https://scrapbox.io/tomiokario/%E4%BB%95%E6%A7%98%E6%9B%B8%E9%A7%86%E5%8B%95%E7%9A%84%E3%81%AA%E3%83%90%E3%82%A4%E3%83%96%E3%82%B3%E3%83%BC%E3%83%87%E3%82%A3%E3%83%B3%E3%82%B0)」を、Codex のマルチエージェント運用としてどう考えるかを大まかに整理する。
 
-> 2026-04-20版
+ここでは全体の方針と役割分担を説明する。詳細を確認したい場合は、本体リポジトリ側の運用定義や実装を見る。
 
-## 1. 概要
+## 1. ねらい
 
-このやり方では、全体を次の 3 つのブロックで考える。
+この運用のねらいは、AI に実装を任せる範囲を広げつつ、人間が大事にしている意図を落とさないことである。
 
-1. Issue作成
-2. fresh review
-3. intent review
+そのために、作業を次の 4 つに分ける。
 
-そして、それぞれを次のように運用する。
+1. 何を作るかを人間と合意する
+2. 何を見て確認するかを決める
+3. 実装と機械的なレビューを回す
+4. 最後に人間の意図に合っているかを確認する
 
-- Issue作成は Human-in-the-loop で進める
-- fresh review は Human-out-of-the-loop の実装ループの中で回す
-- intent review は Human-on-the-loop の確認ループの中で回す
-
-ここで重要なのは、review を 1 つにまとめない点である。
-
-- fresh review は、Issue・関連コメント・差分という二次情報を見る review である
-- intent review は、人間との対話で得た一次情報を見る review である
-
-intent reviewの価値は、実装上の都合から外れて、ユーザーへのインタビューという一次情報にある趣旨に沿う判断を行うことにある。  
-そのため、二次情報を見る fresh review と、一次情報を見る intent review を分けて運用する。
+ポイントは、実装の正しさを見る review と、人間の意図に合っているかを見る review を分けることにある。
 
 ## 2. 全体像
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"darkMode": true, "background": "#1f2933", "primaryColor": "#2f3a46", "primaryBorderColor": "#9fb3c8", "primaryTextColor": "#f5f7fa", "textColor": "#f5f7fa", "actorBkg": "#2f3a46", "actorBorder": "#9fb3c8", "actorTextColor": "#f5f7fa", "lineColor": "#c8d2dc", "signalColor": "#c8d2dc", "signalTextColor": "#f5f7fa", "noteBkgColor": "#3a342c", "noteTextColor": "#fff7ed", "loopTextColor": "#f5f7fa", "edgeLabelBackground": "#1f2933"}}}%%
 sequenceDiagram
     participant H as 人間
     participant O as 親オーケストレータ
@@ -35,274 +27,169 @@ sequenceDiagram
     participant F as fresh reviewer
     participant T as intent reviewer
 
-    rect rgb(245,245,255)
-        Note over H,O: 1. Issue作成
+    rect rgb(47,58,70)
+        Note over H,O: 1. 仕様合意
         H->>O: ラフな要望
-        loop 仕様が固まるまで
-            O->>Q: 現時点の要望と制約
-            Q-->>O: 質問案
-            O->>H: 質問
-            H-->>O: 回答
-        end
-        O->>H: Issue案
+        O->>Q: 論点整理の依頼
+        Q-->>O: 質問案
+        O->>H: 質問と確認
         H-->>O: 合意
     end
 
-    rect rgb(245,255,245)
-        Note over O,I: 2. 実装とfresh review
-        O->>I: 合意済みIssue
-        loop fresh reviewがOKになるまで
-            I->>F: Issue・関連コメント・差分
-            F-->>I: findings または OK
-            I->>I: 実装・修正・テスト
-        end
-        I-->>O: PR・差分・検証結果
+    rect rgb(42,58,72)
+        Note over O,I: 2. 確認の準備
+        O->>I: 合意済み仕様と確認の仕方
     end
 
-    rect rgb(255,245,245)
-        Note over O,H: 3. intent reviewと最終判断
-        loop 人間がOKと判断するまで
-            O->>T: 一次情報handoff・差分
-            T-->>O: 趣旨適合確認
-            O->>H: 報告・相談
-            H-->>O: OK または 修正依頼
-            O->>I: 必要なら修正依頼
-            I-->>O: 修正結果
+    rect rgb(43,64,56)
+        Note over I,F: 3. 実装と fresh review
+        loop 差分が要求を満たすまで
+            I-->>F: 差分と確認結果
+            F-->>I: 指摘または OK
         end
+    end
+
+    rect rgb(58,50,72)
+        Note over O,H: 4. intent review と最終判断
+        O->>T: 人間の意図と差分
+        T-->>O: 趣旨適合の確認
+        O->>H: 変更内容と確認結果
+        H-->>O: OK または修正依頼
     end
 ```
 
-## 3. Issue作成
+## 3. 仕様合意
 
-### 3.1 位置づけ
+最初に、人間の要望をそのまま実装へ流さず、質問AIで論点を整理する。
 
-Issue作成は Human-in-the-loop で進める。
-
-この段階では、人間が注意を払いながら、やりたいことを説明し、質問に答え、Issue の内容に合意する。  
-ここで質問AIは、仕様としての不足を洗いつつ、人間が求めているものを掘り出す役割を持つ。
-
-### 3.2 役割
-
-- 人間は、ラフな要望を出し、質問に答え、Issue に合意する
-- 親オーケストレータは、人間との対話窓口を持ち、質問AIへの依頼と Issue 化を担当する
-- 質問AIは、不足仕様を洗い出し、質問案を親オーケストレータへ返す
-
-サブエージェントである質問AIは人間へ直接質問できないため、対話窓口は親オーケストレータが持つ。
-
-### 3.3 ループ
-
-Issue作成では、次の loop を回す。
-
-1. 人間がラフな要望を出す
-2. 質問AIが不足仕様を見つける
-3. 親オーケストレータが人間に質問する
-4. 人間が答える
-5. まだ曖昧なら、もう一度質問する
-6. 十分に固まったら Issue 案を作る
-7. 人間が合意する
+質問AIの役割は、足りない前提や曖昧な表現を見つけ、親オーケストレータへ質問案として返すことである。人間との対話窓口は親オーケストレータだけが持つ。
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"darkMode": true, "background": "#1f2933", "primaryColor": "#2f3a46", "primaryBorderColor": "#9fb3c8", "primaryTextColor": "#f5f7fa", "textColor": "#f5f7fa", "actorBkg": "#2f3a46", "actorBorder": "#9fb3c8", "actorTextColor": "#f5f7fa", "lineColor": "#c8d2dc", "signalColor": "#c8d2dc", "signalTextColor": "#f5f7fa", "noteBkgColor": "#3a342c", "noteTextColor": "#fff7ed", "loopTextColor": "#f5f7fa", "edgeLabelBackground": "#1f2933"}}}%%
 sequenceDiagram
     participant H as 人間
     participant O as 親オーケストレータ
     participant Q as 質問AI
 
-    H->>O: ラフな要望
-    loop Issueが固まるまで
-        O->>Q: 現時点の要望・制約
+    H->>O: やりたいこと
+    loop 合意できるまで
+        O->>Q: 論点整理
         Q-->>O: 質問案
         O->>H: 質問
         H-->>O: 回答
     end
-    O->>H: Issue案
+    O->>H: 仕様案
     H-->>O: 合意
 ```
 
-## 4. fresh review
+## 4. 確認の仕方
 
-### 4.1 位置づけ
+合意した仕様は、実装前に「何を見れば十分と言えるか」へ変換する。
 
-fresh review は Human-out-of-the-loop の実装ループの中で回す。
+その見方は、変更の種類によって変わる。見た目、処理、データ、文章では、それぞれ安心できる材料が違うからである。
 
-この段階では、合意済み Issue を前提として、実装AIが実装し、それを fresh reviewer が確認する。  
-人間は原則としてここでは張り付かない。
-
-fresh review が見るのは二次情報である。
-
-- Issue 本文
-- 関連コメント
-- 現在の差分
-
-実装経緯や長い会話文脈は渡さない。  
-あえて文脈を持たないことで、要求充足、回帰、確認不足を fresh な目で見やすくする。
-
-### 4.2 役割
-
-- 実装AIは、Issue に沿って実装し、修正し、テストする
-- fresh reviewer は、Issue・関連コメント・差分だけを見て、技術的な未達や回帰を確認する
-
-fresh reviewerが行うのは、一次情報にもとづく趣旨確認ではなく、二次情報にもとづく技術的な整合確認である。
-
-### 4.3 ループ
-
-fresh review では、次の loop を回す。
-
-1. 実装AIが実装する
-2. fresh reviewer に Issue と差分を渡す
-3. 指摘が返る
-4. 実装AIが修正する
-5. 別の fresh reviewer で再確認する
-6. OK が出るまで繰り返す
+ここで大事なのは、変更の性質に合う確認を選び、実装後の review が見る材料をそろえることである。
 
 ```mermaid
-sequenceDiagram
-    participant O as 親オーケストレータ
-    participant I as 実装AI
-    participant F1 as fresh reviewer 1
-    participant F2 as fresh reviewer 2
+%%{init: {"theme": "base", "themeVariables": {"darkMode": true, "background": "#1f2933", "primaryColor": "#2f3a46", "primaryBorderColor": "#9fb3c8", "primaryTextColor": "#f5f7fa", "textColor": "#f5f7fa", "lineColor": "#c8d2dc", "nodeTextColor": "#f5f7fa", "edgeLabelBackground": "#1f2933"}}}%%
+flowchart LR
+    A["合意済み仕様"]
+    B["変更の種類"]
+    C["確認の仕方"]
+    D["実装"]
+    E["確認結果"]
+    F["fresh review"]
 
-    O->>I: 合意済みIssue
-    loop fresh reviewでOKが出るまで
-        I->>F1: Issue・関連コメント・差分
-        F1-->>I: findings または OK
-        I->>I: 修正・テスト
-        I->>F2: 更新後差分
-        F2-->>I: findings または OK
-    end
-    I-->>O: PR・差分・検証結果
+    A --> B
+    B --> C
+    C --> D
+    D --> E
+    E --> F
+
+    classDef main fill:#2f3a46,stroke:#9fb3c8,color:#f5f7fa;
+    classDef point fill:#3a342c,stroke:#d6b17a,color:#fff7ed;
+    classDef done fill:#2b4038,stroke:#9cc7b0,color:#f2fbf7;
+    class A,B,D,F main;
+    class C point;
+    class E done;
 ```
 
-## 5. intent review
+## 5. 実装と fresh review
 
-### 5.1 位置づけ
+実装AIは、合意済み仕様と確認の仕方に沿って実装する。
 
-intent review は Human-on-the-loop の確認ループの中で回す。
-
-ここがインタビューを活かした趣旨と実装の整合性の確認、という発想の中核に一番近い。  
-この発想は、一次情報 handoff を使った intent review として実装されている。
-
-intent review が見るのは二次情報ではなく、一次情報である。
-
-- 人間との対話の中で何が言われたか
-- 人間が本当に重視していたことは何か
-- Issue に十分には落ちていない優先順位は何か
-- 要約すると落ちやすいニュアンスは何か
-
-### 5.2 一次情報 handoff
-
-intent review では、単なる短い要約ではなく、一次情報 handoff を使う。
-
-少なくとも次のようなものが必要になる。
-
-- `handoff_id`
-- 元会話の所在
-- 参照元つき引用
-- 決定ログ
-- 人間が明示した優先順位
-- NG 条件
-
-重要なのは、要点だけに潰した summary を見るのではなく、参照元に戻れる形で一次情報を保持することである。  
-要約してしまうと、それはもう一次情報ではない。
-
-### 5.3 役割
-
-- 親オーケストレータは、一次情報 handoff を保持し、それを intent reviewer に渡す
-- intent reviewer は、一次情報 handoff と差分を見て、趣旨に沿っているか確認する
-- 人間は、その結果を見て最終判断する
-
-### 5.4 ループ
-
-intent review では、次の loop を回す。
-
-1. fresh review が OK になる
-2. 親オーケストレータが一次情報 handoff を intent reviewer に渡す
-3. intent reviewer が趣旨適合を確認する
-4. 親オーケストレータが人間に報告する
-5. 人間が OK / NG を判断する
-6. NG なら実装AIに戻して修正（& 再度のfresh review）を行う
-7. 修正後に再び intent review を行う
-8. 人間が OK と判断するまで繰り返す
+fresh review は、実装の経緯を深く引き継がず、差分が要求を満たしているかを確認する。これにより、作業者の思い込みや会話の流れに引っ張られにくい review になる。
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"darkMode": true, "background": "#1f2933", "primaryColor": "#2f3a46", "primaryBorderColor": "#9fb3c8", "primaryTextColor": "#f5f7fa", "textColor": "#f5f7fa", "actorBkg": "#2f3a46", "actorBorder": "#9fb3c8", "actorTextColor": "#f5f7fa", "lineColor": "#c8d2dc", "signalColor": "#c8d2dc", "signalTextColor": "#f5f7fa", "noteBkgColor": "#3a342c", "noteTextColor": "#fff7ed", "loopTextColor": "#f5f7fa", "edgeLabelBackground": "#1f2933"}}}%%
+sequenceDiagram
+    participant I as 実装AI
+    participant F as fresh reviewer
+
+    loop OK が出るまで
+        I-->>F: 差分と確認結果
+        F-->>I: 指摘または OK
+        I-->>I: 必要なら修正
+    end
+```
+
+## 6. intent review
+
+intent review は、人間との対話で得た意図をもとに、できあがった変更が本当に趣旨に合っているかを見る。
+
+fresh review が「要求と差分の整合」を見るのに対して、intent review は「人間が重視していたこととの整合」を見る。ここで、実装中に人間が補正した点も確認対象に入る。
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"darkMode": true, "background": "#1f2933", "primaryColor": "#2f3a46", "primaryBorderColor": "#9fb3c8", "primaryTextColor": "#f5f7fa", "textColor": "#f5f7fa", "actorBkg": "#2f3a46", "actorBorder": "#9fb3c8", "actorTextColor": "#f5f7fa", "lineColor": "#c8d2dc", "signalColor": "#c8d2dc", "signalTextColor": "#f5f7fa", "noteBkgColor": "#3a342c", "noteTextColor": "#fff7ed", "loopTextColor": "#f5f7fa", "edgeLabelBackground": "#1f2933"}}}%%
 sequenceDiagram
     participant H as 人間
     participant O as 親オーケストレータ
     participant T as intent reviewer
-    participant I as 実装AI
 
-    loop 人間がOKと判断するまで
-        O->>T: 一次情報handoff・差分
-        T-->>O: 趣旨適合確認
-        O->>H: 報告・相談
-        H-->>O: OK または 修正依頼
-        O->>I: 必要なら修正依頼
-        I-->>O: 修正結果
-    end
+    O->>T: 人間の意図と差分
+    T-->>O: 趣旨適合の確認
+    O->>H: 変更内容と確認結果
+    H-->>O: OK または修正依頼
 ```
 
-## 6. 人間が張り付く時間と、目を離せる時間
+## 7. 役割分担
 
-この構成にすると、人間の関与タイミングがかなり明確になる。
+この運用では、親オーケストレータが全体の窓口を持つ。
 
-### 6.1 Human-in-the-loop で張り付く
+質問AI、実装AI、reviewer はそれぞれの役割に集中する。人間との会話や対外的な説明は、親オーケストレータに集約する。
 
-Issue作成では、人間が画面に張り付く。
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"darkMode": true, "background": "#1f2933", "primaryColor": "#2f3a46", "primaryBorderColor": "#9fb3c8", "primaryTextColor": "#f5f7fa", "textColor": "#f5f7fa", "lineColor": "#c8d2dc", "nodeTextColor": "#f5f7fa", "edgeLabelBackground": "#1f2933"}}}%%
+flowchart TB
+    H["人間"]
+    O["親オーケストレータ"]
+    Q["質問AI"]
+    I["実装AI"]
+    F["fresh reviewer"]
+    T["intent reviewer"]
 
-- ラフな要望を出す
-- 質問に答える
-- Issue に合意する
+    H <--> O
+    O --> Q
+    O --> I
+    O --> F
+    O --> T
 
-### 6.2 Human-out-of-the-loop で目を離せる
+    classDef human fill:#3a342c,stroke:#d6b17a,color:#fff7ed;
+    classDef orchestrator fill:#2f3a46,stroke:#9fb3c8,color:#f5f7fa;
+    classDef agent fill:#2b4038,stroke:#9cc7b0,color:#f2fbf7;
+    class H human;
+    class O orchestrator;
+    class Q,I,F,T agent;
+```
 
-fresh review を含む実装ループでは、人間は基本的に目を離せる。
+## 8. まとめ
 
-- 実装AIが進める
-- fresh reviewer が二次情報 review を行う
-- 問題がなければ PR まで進む
+このフローは、AI に任せる作業を増やしながら、人間の意図を最後まで残すための分担である。
 
-### 6.3 Human-on-the-loop で戻る
+- 仕様は人間と合意してから実装する
+- 何を見て確認するかは変更内容に合わせて決める
+- fresh review は差分の整合を見る
+- intent review は人間の意図との整合を見る
+- 人間との窓口は親オーケストレータに集約する
 
-intent review と最終判断では、人間が再び loop に入る。
-
-- 一次情報にもとづく趣旨確認の結果を見る
-- 本当に merge してよいか判断する
-- 必要なら修正を返す
-
-## 7. まとめ
-
-この構成では、全体を
-
-1. Issue作成
-2. fresh review
-3. intent review
-
-の 3 ブロックで捉える。
-
-そして、それぞれを
-
-- Issue作成は Human-in-the-loop で進める
-- fresh review は Human-out-of-the-loop の実装ループの中で回す
-- intent review は Human-on-the-loop の確認ループの中で回す
-
-という形で整理する。
-
-この分け方にすると、
-
-- 仕様書作りは Human-in-the-loop
-- 実装（+ fresh review）は Human-out-of-the-loop
-- レビュー（= intent review） は Human-on-the-loop
-
-という見通しを保ったまま、review の中身だけを
-
-- 二次情報を見る fresh review
-- 一次情報を見る intent review
-
-に分けて考えられる。
-
-## 補足
-
-### A1: PRをissue作成AIと相談しながらレビューしたい場合
-
-intent review後に生成されたPRをissue作成時のコンテクストを持つAIとレビューしたい場合
-- fork機能を使うと，issue作成のためのインタビュー直後の状態のスレッドを復元・複製できる．
-- この続きからPRが届いたことを告げて確認させることで，インタビュー直後のコンテクストに則った再確認を手動で行える．
+詳細な運用定義や入出力契約は、本体リポジトリ側を正本とする。
