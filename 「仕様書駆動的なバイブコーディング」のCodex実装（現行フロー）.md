@@ -18,7 +18,7 @@
 ## 2. 全体像
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"darkMode": false, "background": "#f8fafc", "primaryColor": "#eaf2ff", "primaryBorderColor": "#5b7ea6", "primaryTextColor": "#1f2937", "textColor": "#1f2937", "actorBkg": "#ffffff", "actorBorder": "#64748b", "actorTextColor": "#1f2937", "lineColor": "#475569", "signalColor": "#475569", "signalTextColor": "#1f2937", "noteBkgColor": "#fff7ed", "noteTextColor": "#1f2937", "loopTextColor": "#1f2937", "edgeLabelBackground": "#f8fafc"}}}%%
+%%{init: {"theme": "base", "themeVariables": {"darkMode": true, "background": "#1f2933", "primaryColor": "#2f3a46", "primaryBorderColor": "#9fb3c8", "primaryTextColor": "#f5f7fa", "textColor": "#f5f7fa", "actorBkg": "#2f3a46", "actorBorder": "#9fb3c8", "actorTextColor": "#f5f7fa", "lineColor": "#c8d2dc", "signalColor": "#c8d2dc", "signalTextColor": "#f5f7fa", "noteBkgColor": "#3a342c", "noteTextColor": "#fff7ed", "loopTextColor": "#f5f7fa", "edgeLabelBackground": "#1f2933"}}}%%
 sequenceDiagram
     participant H as 人間
     participant O as 親オーケストレータ
@@ -27,7 +27,7 @@ sequenceDiagram
     participant F as fresh reviewer
     participant T as intent reviewer
 
-    rect rgb(234,242,255)
+    rect rgb(47,58,70)
         Note over H,O: 1. 仕様合意
         H->>O: ラフな要望
         O->>Q: 論点整理の依頼
@@ -36,12 +36,12 @@ sequenceDiagram
         H-->>O: 合意
     end
 
-    rect rgb(224,242,254)
+    rect rgb(42,58,72)
         Note over O,I: 2. 確認の準備
         O->>I: 合意済み仕様と確認の仕方
     end
 
-    rect rgb(236,253,245)
+    rect rgb(43,64,56)
         Note over I,F: 3. 実装と fresh review
         loop 差分が要求を満たすまで
             I-->>F: 差分と確認結果
@@ -49,7 +49,7 @@ sequenceDiagram
         end
     end
 
-    rect rgb(253,242,248)
+    rect rgb(58,50,72)
         Note over O,H: 4. intent review と最終判断
         O->>T: 人間の意図と差分
         T-->>O: 趣旨適合の確認
@@ -65,7 +65,7 @@ sequenceDiagram
 質問AIの役割は、足りない前提や曖昧な表現を見つけ、親オーケストレータへ質問案として返すことである。人間との対話窓口は親オーケストレータだけが持つ。
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"darkMode": false, "background": "#f8fafc", "primaryColor": "#eaf2ff", "primaryBorderColor": "#5b7ea6", "primaryTextColor": "#1f2937", "textColor": "#1f2937", "actorBkg": "#ffffff", "actorBorder": "#64748b", "actorTextColor": "#1f2937", "lineColor": "#475569", "signalColor": "#475569", "signalTextColor": "#1f2937", "noteBkgColor": "#fff7ed", "noteTextColor": "#1f2937", "loopTextColor": "#1f2937", "edgeLabelBackground": "#f8fafc"}}}%%
+%%{init: {"theme": "base", "themeVariables": {"darkMode": true, "background": "#1f2933", "primaryColor": "#2f3a46", "primaryBorderColor": "#9fb3c8", "primaryTextColor": "#f5f7fa", "textColor": "#f5f7fa", "actorBkg": "#2f3a46", "actorBorder": "#9fb3c8", "actorTextColor": "#f5f7fa", "lineColor": "#c8d2dc", "signalColor": "#c8d2dc", "signalTextColor": "#f5f7fa", "noteBkgColor": "#3a342c", "noteTextColor": "#fff7ed", "loopTextColor": "#f5f7fa", "edgeLabelBackground": "#1f2933"}}}%%
 sequenceDiagram
     participant H as 人間
     participant O as 親オーケストレータ
@@ -91,7 +91,7 @@ sequenceDiagram
 ここで大事なのは、変更の性質に合う確認を選び、実装後の review が見る材料をそろえることである。
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"darkMode": false, "background": "#f8fafc", "primaryColor": "#eaf2ff", "primaryBorderColor": "#5b7ea6", "primaryTextColor": "#1f2937", "textColor": "#1f2937", "lineColor": "#475569", "nodeTextColor": "#1f2937", "edgeLabelBackground": "#f8fafc"}}}%%
+%%{init: {"theme": "base", "themeVariables": {"darkMode": true, "background": "#1f2933", "primaryColor": "#2f3a46", "primaryBorderColor": "#9fb3c8", "primaryTextColor": "#f5f7fa", "textColor": "#f5f7fa", "lineColor": "#c8d2dc", "nodeTextColor": "#f5f7fa", "edgeLabelBackground": "#1f2933"}}}%%
 flowchart LR
     A["合意済み仕様"]
     B["変更の種類"]
@@ -106,9 +106,9 @@ flowchart LR
     D --> E
     E --> F
 
-    classDef main fill:#eaf2ff,stroke:#5b7ea6,color:#1f2937;
-    classDef point fill:#fff7ed,stroke:#c08457,color:#1f2937;
-    classDef done fill:#ecfdf5,stroke:#4d9475,color:#1f2937;
+    classDef main fill:#2f3a46,stroke:#9fb3c8,color:#f5f7fa;
+    classDef point fill:#3a342c,stroke:#d6b17a,color:#fff7ed;
+    classDef done fill:#2b4038,stroke:#9cc7b0,color:#f2fbf7;
     class A,B,D,F main;
     class C point;
     class E done;
@@ -121,7 +121,7 @@ flowchart LR
 fresh review は、実装の経緯を深く引き継がず、差分が要求を満たしているかを確認する。これにより、作業者の思い込みや会話の流れに引っ張られにくい review になる。
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"darkMode": false, "background": "#f8fafc", "primaryColor": "#eaf2ff", "primaryBorderColor": "#5b7ea6", "primaryTextColor": "#1f2937", "textColor": "#1f2937", "actorBkg": "#ffffff", "actorBorder": "#64748b", "actorTextColor": "#1f2937", "lineColor": "#475569", "signalColor": "#475569", "signalTextColor": "#1f2937", "noteBkgColor": "#fff7ed", "noteTextColor": "#1f2937", "loopTextColor": "#1f2937", "edgeLabelBackground": "#f8fafc"}}}%%
+%%{init: {"theme": "base", "themeVariables": {"darkMode": true, "background": "#1f2933", "primaryColor": "#2f3a46", "primaryBorderColor": "#9fb3c8", "primaryTextColor": "#f5f7fa", "textColor": "#f5f7fa", "actorBkg": "#2f3a46", "actorBorder": "#9fb3c8", "actorTextColor": "#f5f7fa", "lineColor": "#c8d2dc", "signalColor": "#c8d2dc", "signalTextColor": "#f5f7fa", "noteBkgColor": "#3a342c", "noteTextColor": "#fff7ed", "loopTextColor": "#f5f7fa", "edgeLabelBackground": "#1f2933"}}}%%
 sequenceDiagram
     participant I as 実装AI
     participant F as fresh reviewer
@@ -140,7 +140,7 @@ intent review は、人間との対話で得た意図をもとに、できあが
 fresh review が「要求と差分の整合」を見るのに対して、intent review は「人間が重視していたこととの整合」を見る。ここで、実装中に人間が補正した点も確認対象に入る。
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"darkMode": false, "background": "#f8fafc", "primaryColor": "#eaf2ff", "primaryBorderColor": "#5b7ea6", "primaryTextColor": "#1f2937", "textColor": "#1f2937", "actorBkg": "#ffffff", "actorBorder": "#64748b", "actorTextColor": "#1f2937", "lineColor": "#475569", "signalColor": "#475569", "signalTextColor": "#1f2937", "noteBkgColor": "#fff7ed", "noteTextColor": "#1f2937", "loopTextColor": "#1f2937", "edgeLabelBackground": "#f8fafc"}}}%%
+%%{init: {"theme": "base", "themeVariables": {"darkMode": true, "background": "#1f2933", "primaryColor": "#2f3a46", "primaryBorderColor": "#9fb3c8", "primaryTextColor": "#f5f7fa", "textColor": "#f5f7fa", "actorBkg": "#2f3a46", "actorBorder": "#9fb3c8", "actorTextColor": "#f5f7fa", "lineColor": "#c8d2dc", "signalColor": "#c8d2dc", "signalTextColor": "#f5f7fa", "noteBkgColor": "#3a342c", "noteTextColor": "#fff7ed", "loopTextColor": "#f5f7fa", "edgeLabelBackground": "#1f2933"}}}%%
 sequenceDiagram
     participant H as 人間
     participant O as 親オーケストレータ
@@ -159,7 +159,7 @@ sequenceDiagram
 質問AI、実装AI、reviewer はそれぞれの役割に集中する。人間との会話や対外的な説明は、親オーケストレータに集約する。
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"darkMode": false, "background": "#f8fafc", "primaryColor": "#eaf2ff", "primaryBorderColor": "#5b7ea6", "primaryTextColor": "#1f2937", "textColor": "#1f2937", "lineColor": "#475569", "nodeTextColor": "#1f2937", "edgeLabelBackground": "#f8fafc"}}}%%
+%%{init: {"theme": "base", "themeVariables": {"darkMode": true, "background": "#1f2933", "primaryColor": "#2f3a46", "primaryBorderColor": "#9fb3c8", "primaryTextColor": "#f5f7fa", "textColor": "#f5f7fa", "lineColor": "#c8d2dc", "nodeTextColor": "#f5f7fa", "edgeLabelBackground": "#1f2933"}}}%%
 flowchart TB
     H["人間"]
     O["親オーケストレータ"]
@@ -174,9 +174,9 @@ flowchart TB
     O --> F
     O --> T
 
-    classDef human fill:#fff7ed,stroke:#c08457,color:#1f2937;
-    classDef orchestrator fill:#eaf2ff,stroke:#5b7ea6,color:#1f2937;
-    classDef agent fill:#ecfdf5,stroke:#4d9475,color:#1f2937;
+    classDef human fill:#3a342c,stroke:#d6b17a,color:#fff7ed;
+    classDef orchestrator fill:#2f3a46,stroke:#9fb3c8,color:#f5f7fa;
+    classDef agent fill:#2b4038,stroke:#9cc7b0,color:#f2fbf7;
     class H human;
     class O orchestrator;
     class Q,I,F,T agent;
