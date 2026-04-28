@@ -16,9 +16,9 @@
 2. 残った Issue の依存関係を整理する
 3. 並列に進められる単位を決める
 4. Issue ごとに worktree、作業ブランチ、Codex スレッドを分ける
-5. Pull Request の状態を集約し、merge 後の後片付けは各作業スレッドで行う
+5. Pull Request の状態を集約し、merge 後の worktree とブランチを片付ける
 
-ポイントは、実装を並列化しても、実行順序と状態管理は親となる進行管理スレッドに集約し、個別の作業と後片付けは各作業スレッドに閉じることにある。
+ポイントは、実装を並列化しても、実行順序、Pull Request の状態、ブランチの後片付けを進行管理スレッドに集約することにある。
 
 ## 2. 全体像
 
@@ -49,8 +49,9 @@ sequenceDiagram
 
     C->>G: Pull Request とチェック状態を確認
     H-->>C: merge 完了を連絡
-    A->>A: worktree とブランチを後片付け
-    B->>B: worktree とブランチを後片付け
+    A->>A: worktree を後片付け
+    B->>B: worktree を後片付け
+    C->>C: ブランチを後片付け
 ```
 
 ## 3. Issue の棚卸し
@@ -122,7 +123,7 @@ my-web-page/
 
 進行管理スレッドは、実装の細部を抱え込まず、順序と状態を管理する。
 
-担当するのは、Issue の棚卸し、実行順序、作業スレッドへの handoff、Pull Request の状態管理である。merge 後の worktree とブランチの後片付けは、それぞれの作業スレッドが担当する。
+担当するのは、Issue の棚卸し、実行順序、作業スレッドへの handoff、Pull Request の状態管理、merge 後のブランチ削除である。merge 後の worktree 削除は、それぞれの作業スレッドが担当する。
 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"darkMode": true, "background": "#1f2933", "primaryColor": "#2f3a46", "primaryBorderColor": "#9fb3c8", "primaryTextColor": "#f5f7fa", "textColor": "#f5f7fa", "lineColor": "#c8d2dc", "nodeTextColor": "#f5f7fa", "edgeLabelBackground": "#1f2933"}}}%%
@@ -170,9 +171,9 @@ worktree は Codex の書き込み可能範囲内に置く。sibling ディレ�
 
 進行管理スレッドは、Pull Request ごとにチェック状態、レビュー状態、rebase の必要性、merge 順序を管理する。同じ領域を触る Pull Request が複数ある場合は、先に merge するものを決め、後続 Pull Request は `main` を取り込んで再検証する。
 
-人間から「merge しました」と連絡を受けたら、各作業スレッドが自分の担当した worktree とブランチを片付ける。進行管理スレッドは、後片付けが完了したかを一覧で確認する。
+人間から「merge しました」と連絡を受けたら、各作業スレッドが自分の担当した worktree を片付ける。進行管理スレッドは、main の最新化、ローカルブランチ削除、リモートブランチ削除、worktree prune、全体の完了確認を行う。
 
-後片付けでは、main の最新化、ローカルブランチ削除、リモートブランチ削除、worktree 削除、worktree prune を行う。未 merge の差分や未 push の変更がある場合は、状態を報告して削除を止める。
+作業スレッドは、未 merge の差分や未 push の変更がある場合に状態を報告して worktree 削除を止める。進行管理スレッドは、対象ブランチが merge 済みであることを確認してからブランチを削除する。
 
 worktree 削除が `.git/worktrees/` の権限で止まった場合は、同じ削除コマンドを承認付きで再実行する。
 
@@ -184,7 +185,8 @@ worktree 削除が `.git/worktrees/` の権限で止まった場合は、同じ�
 - 並列化できるかは、変更対象と依存関係で判断する
 - 1 Issue ごとに worktree、作業ブランチ、Codex スレッドを分ける
 - 進行管理スレッドは実装詳細を抱え込まず、順序と状態を管理する
-- merge 後の worktree とブランチの後片付けは各作業スレッドが行う
+- merge 後の worktree は各作業スレッドが片付ける
+- merge 後のブランチは進行管理スレッドが片付ける
 - sandbox とネットワーク設定で、Codex に任せられる範囲が変わる
 
 詳細な手順やコマンドは、本体リポジトリ側の `docs/technical/parallel-issue-workflow.md` を正本とする。
