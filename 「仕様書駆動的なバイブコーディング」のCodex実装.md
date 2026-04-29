@@ -6,14 +6,15 @@
 
 この運用のねらいは、AI に実装を任せる範囲を広げつつ、人間が大事にしている意図を落とさないことである。
 
-そのために、作業を次の 4 つに分ける。
+そのために、作業を次の 5 つに分ける。
 
 1. 何を作るかを人間と合意する
 2. 何を見て確認するかを決める
 3. 実装と機械的なレビューを回す
-4. 最後に人間の意図に合っているかを確認する
+4. 人間の意図に合っているかを確認する
+5. PR 上の Codex Review を最終チェックとして受ける
 
-ポイントは、実装の正しさを見る review と、人間の意図に合っているかを見る review を分けることにある。
+ポイントは、実装の正しさを見る review と、人間の意図に合っているかを見る review を分け、その後で PR 上の Codex Review を独立した最終チェックに置くことにある。
 
 ## 2. 全体像
 
@@ -26,6 +27,7 @@ sequenceDiagram
     participant I as 実装AI
     participant F as fresh reviewer
     participant T as intent reviewer
+    participant C as Codex Review
 
     rect rgb(47,58,70)
         Note over H,O: 1. 仕様合意
@@ -50,9 +52,15 @@ sequenceDiagram
     end
 
     rect rgb(58,50,72)
-        Note over O,H: 4. intent review と最終判断
+        Note over O,T: 4. intent review
         O->>T: 人間の意図と差分
         T-->>O: 趣旨適合の確認
+    end
+
+    rect rgb(59,64,72)
+        Note over O,C: 5. PR 上の Codex Review
+        O->>C: fresh review と intent review 後の push
+        C-->>O: thumbs-up または問題コメント
         O->>H: 変更内容と確認結果
         H-->>O: OK または修正依頼
     end
@@ -152,7 +160,13 @@ sequenceDiagram
     H-->>O: OK または修正依頼
 ```
 
-## 7. 役割分担
+## 7. PR 上の Codex Review
+
+PR 上の Codex Review は、fresh review と intent review の後に行う最終チェックとして扱う。push 反応型の Codex Review が有効な Pull Request では、intent review が OK になった差分を push し、GitHub 上の反応とコメントを監視する。
+
+問題コメントが届いた場合は、親オーケストレータが内容を判断する。妥当な指摘には該当 review comment へ +1 reaction を付け、修正、検証、fresh review、intent review、再 push へ戻る。妥当でない指摘には -1 reaction を付け、その時点で人間へ相談する。thumbs-up reaction が確認でき、未対応の妥当なコメントが残っていなければ、PR 作成と Codex Review 完了を人間へ報告する。
+
+## 8. 役割分担
 
 この運用では、親オーケストレータが全体の窓口を持つ。
 
@@ -182,7 +196,7 @@ flowchart TB
     class Q,I,F,T agent;
 ```
 
-## 8. まとめ
+## 9. まとめ
 
 このフローは、AI に任せる作業を増やしながら、人間の意図を最後まで残すための分担である。
 
@@ -190,6 +204,7 @@ flowchart TB
 - 何を見て確認するかは変更内容に合わせて決める
 - fresh review は差分の整合を見る
 - intent review は人間の意図との整合を見る
+- PR 上の Codex Review は intent review 後の最終チェックとして扱う
 - 人間との窓口は親オーケストレータに集約する
 
 詳細な運用定義や入出力契約は、本体リポジトリ側を正本とする。

@@ -167,7 +167,11 @@ worktree は Codex の書き込み可能範囲内に置く。sibling ディレ�
 
 各作業スレッドは、自分の Issue の Pull Request を作る。
 
-進行管理スレッドは、Pull Request ごとにチェック状態、レビュー状態、rebase の必要性、merge 順序を管理する。同じ領域を触る Pull Request が複数ある場合は、先に merge するものを決め、後続 Pull Request は `main` を取り込んで再検証する。
+進行管理スレッドは、Pull Request ごとにチェック状態、レビュー状態、Codex Review の最終チェック、rebase の必要性、merge 順序を管理する。各作業スレッドは、fresh review と intent review が OK になった差分を Pull Request へ出し、push 反応型の Codex Review が有効な場合は PR 上の最終チェックとして監視する。
+
+Codex Review の問題コメントが妥当なら、該当 review comment に +1 reaction を付けて修正へ戻り、修正後に fresh review と intent review を再実施してから再 push する。妥当でない指摘には -1 reaction を付け、人間へ相談する。
+
+同じ領域を触る Pull Request が複数ある場合は、先に merge するものを決め、後続 Pull Request は `main` を取り込んで再検証する。
 
 人間から「merge しました」と連絡を受けたら、進行管理スレッドが primary repo worktree で担当 worktree の状態を確認し、main の最新化、worktree 削除、ローカルブランチ削除、リモートブランチ削除、worktree prune、全体の完了確認を行う。対象 Issue の worktree 内では後片付けコマンドを実行しない。
 
