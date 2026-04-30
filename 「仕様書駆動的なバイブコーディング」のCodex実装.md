@@ -181,7 +181,7 @@ PR 上の Codex Review は、fresh review と intent review の後に行う最�
 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"darkMode": true, "background": "#1f2933", "primaryColor": "#2f3a46", "primaryBorderColor": "#9fb3c8", "primaryTextColor": "#f5f7fa", "textColor": "#f5f7fa", "lineColor": "#c8d2dc", "nodeTextColor": "#f5f7fa", "edgeLabelBackground": "#1f2933"}}}%%
-flowchart TB
+flowchart LR
     A["fresh review と intent review が OK"]
     B["PR へ push"]
     C["Codex Review を監視"]
