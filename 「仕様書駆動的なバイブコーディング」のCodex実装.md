@@ -147,15 +147,28 @@ intent review は、人間との対話で得た意図をもとに、できあが
 
 fresh review が「要求と差分の整合」を見るのに対して、intent review は「人間が重視していたこととの整合」を見る。ここで、実装中に人間が補正した点も確認対象に入る。
 
+intent review で趣旨とのずれが見つかった場合は、その指摘を実装へ戻し、修正後に fresh review をもう一度通す。差分の整合を確認し直してから、改めて intent review へ進む。
+
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"darkMode": true, "background": "#1f2933", "primaryColor": "#2f3a46", "primaryBorderColor": "#9fb3c8", "primaryTextColor": "#f5f7fa", "textColor": "#f5f7fa", "actorBkg": "#2f3a46", "actorBorder": "#9fb3c8", "actorTextColor": "#f5f7fa", "lineColor": "#c8d2dc", "signalColor": "#c8d2dc", "signalTextColor": "#f5f7fa", "noteBkgColor": "#3a342c", "noteTextColor": "#fff7ed", "loopTextColor": "#f5f7fa", "edgeLabelBackground": "#1f2933"}}}%%
 sequenceDiagram
     participant H as 人間
     participant O as 親オーケストレータ
+    participant I as 実装AI
+    participant F as fresh reviewer
     participant T as intent reviewer
 
     O->>T: 人間の意図と差分
-    T-->>O: 趣旨適合の確認
+    alt 趣旨に合っている
+        T-->>O: OK
+    else 趣旨とのずれがある
+        T-->>O: 指摘
+        O->>I: 指摘を反映して修正
+        I->>F: 差分と確認結果
+        F-->>I: 指摘または OK
+        I-->>O: fresh review 後の差分
+        O->>T: 再確認
+    end
     O->>H: 変更内容と確認結果
     H-->>O: OK または修正依頼
 ```
@@ -165,6 +178,43 @@ sequenceDiagram
 PR 上の Codex Review は、fresh review と intent review の後に行う最終チェックとして扱う。push 反応型の Codex Review が有効な Pull Request では、intent review が OK になった差分を push し、GitHub 上の反応とコメントを監視する。
 
 問題コメントが届いた場合は、親オーケストレータが内容を判断する。妥当な指摘には該当 review comment へ +1 reaction を付け、修正、検証、fresh review、intent review、再 push へ戻る。妥当でない指摘には -1 reaction を付け、その時点で人間へ相談する。thumbs-up reaction が確認でき、未対応の妥当なコメントが残っていなければ、PR 作成と Codex Review 完了を人間へ報告する。
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"darkMode": true, "background": "#1f2933", "primaryColor": "#2f3a46", "primaryBorderColor": "#9fb3c8", "primaryTextColor": "#f5f7fa", "textColor": "#f5f7fa", "lineColor": "#c8d2dc", "nodeTextColor": "#f5f7fa", "edgeLabelBackground": "#1f2933"}}}%%
+flowchart TB
+    A["fresh review と intent review が OK"]
+    B["PR へ push"]
+    C["Codex Review を監視"]
+    D{"問題コメント"}
+    E["修正"]
+    F["検証"]
+    G["fresh review"]
+    H["intent review"]
+    I["再 push"]
+    J["人間へ相談"]
+    K["完了を報告"]
+
+    A --> B
+    B --> C
+    C --> D
+    D -- "妥当" --> E
+    E --> F
+    F --> G
+    G --> H
+    H --> I
+    I --> C
+    D -- "妥当でない" --> J
+    D -- "問題なし" --> K
+
+    classDef main fill:#2f3a46,stroke:#9fb3c8,color:#f5f7fa;
+    classDef review fill:#2b4038,stroke:#9cc7b0,color:#f2fbf7;
+    classDef point fill:#3a342c,stroke:#d6b17a,color:#fff7ed;
+    classDef done fill:#394150,stroke:#b8c4d0,color:#f5f7fa;
+    class A,B,C,E,F,I main;
+    class G,H review;
+    class D,J point;
+    class K done;
+```
 
 ## 8. 役割分担
 
